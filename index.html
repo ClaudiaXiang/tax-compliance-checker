@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>www.xyzwork.com - 企业财报智能合规检查系统</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #FFFCF5;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            background: #FFFFFF;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+            overflow: hidden;
+        }
+        .header {
+            background: #C8102E;
+            color: white;
+            padding: 40px;
+            text-align: center;
+            border-bottom: none;
+        }
+        .header h1 { font-size: 32px; margin-bottom: 10px; }
+        .header p { font-size: 16px; opacity: 0.9; }
+        .content { padding: 40px; }
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+        .tab-button {
+            padding: 12px 24px;
+            border: none;
+            background: none;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            color: #999;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+        .tab-button.active {
+            color: #C8102E;
+            border-bottom-color: #C8102E;
+        }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .form-group { margin-bottom: 20px; }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: #C8102E;
+        }
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        button {
+            background: linear-gradient(135deg, #C8102E 0%, #9B1B30 100%);
+            color: white;
+            padding: 14px 40px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            width: 100%;
+            margin-top: 10px;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(200, 16, 46, 0.3);
+        }
+        .file-upload-area {
+            border: 2px dashed #C8102E;
+            border-radius: 8px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #FFF8F7;
+        }
+        .file-upload-area:hover {
+            background: #FFEDEB;
+            border-color: #9B1B30;
+        }
+        .file-upload-area.dragover {
+            background: #e8ebff;
+            border-color: #9B1B30;
+        }
+        .file-upload-icon { font-size: 48px; margin-bottom: 10px; }
+        .file-upload-text { color: #333; font-weight: 600; margin-bottom: 5px; }
+        .file-upload-hint { color: #999; font-size: 14px; }
+        #fileInput { display: none; }
+        .result {
+            margin-top: 40px;
+            padding: 20px;
+            border-radius: 8px;
+            display: none;
+        }
+        .result.show { display: block; }
+        .result.success {
+            background: #f0f7ff;
+            border-left: 4px solid #C8102E;
+        }
+        .result.error {
+            background: #fff0f0;
+            border-left: 4px solid #ff6b6b;
+        }
+        .risk-badge {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            font-size: 14px;
+        }
+        .risk-high { background: #ff6b6b; color: white; }
+        .risk-medium { background: #ffa500; color: white; }
+        .risk-low { background: #51cf66; color: white; }
+        .score { font-size: 24px; font-weight: bold; margin: 10px 0; color: #333; }
+        .tax-info {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            font-size: 14px;
+        }
+        .tax-info-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 8px 0;
+        }
+        .issues, .suggestions { margin-top: 15px; }
+        .issues h4, .suggestions h4 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+        .issues ul, .suggestions ul {
+            list-style: none;
+            padding-left: 0;
+        }
+        .issues li, .suggestions li {
+            padding: 10px;
+            margin: 8px 0;
+            color: #555;
+            line-height: 1.6;
+            background: #f9f9f9;
+            border-radius: 4px;
+        }
+        .issues li:before {
+            content: "⚠ ";
+            margin-right: 8px;
+            color: #ff6b6b;
+            font-weight: bold;
+        }
+        .suggestions li:before {
+            content: "💡 ";
+            margin-right: 8px;
+            font-weight: bold;
+        }
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+        .loading.show { display: block; }
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #C8102E;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .extracted-data {
+            background: #f0fff4;
+            border-left: 4px solid #51cf66;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            font-size: 14px;
+        }
+        .extracted-data h4 {
+            color: #2f5233;
+            margin-bottom: 10px;
+        }
+        .disclaimer {
+            margin-top: 60px;
+            padding: 20px;
+            background: #f5f5f5;
+            border-radius: 8px;
+            border-top: 2px solid #e0e0e0;
+        }
+        .disclaimer-content {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        .disclaimer-icon { font-size: 24px; }
+        .disclaimer-text { flex: 1; }
+        .disclaimer-text p { margin: 0; font-weight: 600; color: #333; }
+        .disclaimer-text p:last-child {
+            margin-top: 5px;
+            font-weight: normal;
+            font-size: 14px;
+            color: #666;
+        }
+        .disclaimer-footer {
+            font-size: 13px;
+            color: #999;
+        }
+        .disclaimer-footer a {
+            color: #C8102E;
+            text-decoration: none;
+            font-weight: 600;
+        }
+        /* ===== 打印样式 ===== */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #printArea, #printArea * {
+                visibility: visible;
+            }
+            #printArea {
+                display: block !important;
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                background: white;
+                padding: 20px 0;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 企业财报智能合规检查系统</h1>
+            <p>基于AI的财税合规风险识别与预警</p>
+        </div>
+
+        <div class="content">
+            <!-- 选项卡 -->
+            <div class="tabs">
+                <button class="tab-button active" onclick="switchTab('manual')">📝 手动输入</button>
+                <button class="tab-button" onclick="switchTab('upload')">📤 文件上传</button>
+            </div>
+
+            <!-- 标签页1：手动输入 -->
+            <div id="manual" class="tab-content active">
+                <form id="complianceForm">
+                    <div class="form-group">
+                        <label for="companyName">公司名称</label>
+                        <input type="text" id="companyName" placeholder="" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="industry">行业</label>
+                        <select id="industry" required>
+                            <option value="">-- 选择行业 --</option>
+                            <option value="制造业">制造业</option>
+                            <option value="零售业">零售业</option>
+                            <option value="服务业">服务业</option>
+                            <option value="科技">科技</option>
+                            <option value="房地产">房地产</option>
+                        </select>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="revenue">营业收入（万元）</label>
+                            <input type="number" step="any" id="revenue" placeholder="" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="cost">营业成本（万元）</label>
+                            <input type="number" step="any" id="cost" placeholder="" required>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="profit">利润（万元）</label>
+                            <input type="number" step="any" id="profit" placeholder="" required oninput="autoCalcTax()">
+                        </div>
+                        <div class="form-group">
+                            <label for="taxPayable">应纳税（万元）</label>
+                            <input type="number" step="any" id="taxPayable" placeholder="根据利润与税率自动计算" readonly style="background:#f0f0f0; color:#999; cursor:not-allowed;">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="declaredTax">申报税（万元）</label>
+                        <input type="number" step="any" id="declaredTax" placeholder="" required>
+                    </div>
+
+                    <button type="submit">🔍 开始检查</button>
+                </form>
+
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p>正在进行合规检查...</p>
+                </div>
+
+                <div class="result" id="result"></div>
+            </div>
+
+            <!-- 标签页2：文件上传 -->
+            <div id="upload" class="tab-content">
+                <div class="form-group">
+                    <label for="uploadCompanyName">公司名称</label>
+                    <input type="text" id="uploadCompanyName" placeholder="">
+                </div>
+
+                <div class="form-group">
+                    <label>上传财报文件</label>
+                    <div class="file-upload-area" id="fileUploadArea">
+                        <div class="file-upload-icon">📁</div>
+                        <div class="file-upload-text" id="uploadText">点击或拖拽上传财报文件</div>
+                        <div class="file-upload-hint">支持 CSV、Excel (.xlsx)、Word (.docx)、PDF 格式</div>
+                        <input type="file" id="fileInput" accept=".csv,.xlsx,.xls,.docx,.pdf">
+                    </div>
+                </div>
+
+                <button onclick="uploadFile()">🚀 上传并检查</button>
+
+                <div class="loading" id="uploadLoading">
+                    <div class="spinner"></div>
+                    <p>正在处理文件...</p>
+                </div>
+
+                <div class="result" id="uploadResult"></div>
+            </div>
+
+            <!-- 底部声明 -->
+            <div class="disclaimer">
+                <div class="disclaimer-content">
+                    <div class="disclaimer-icon">⚠️</div>
+                    <div class="disclaimer-text">
+                        <p>声明：本系统基于最新税收政策实现</p>
+                        <p>本系统依据《中华人民共和国增值税法》（2026年1月1日版）、《企业所得税法》（2018年版修订）等官方文件开发。</p>
+                    </div>
+                </div>
+                <div class="disclaimer-footer">
+                    ⓘ 本系统仅供参考，不构成专业税务建议。具体税务问题请咨询
+                    <a href="/legal-basis" target="_blank">法律依据</a>
+                    或联系官方税务机构。
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 标签页切换
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.tab-button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.getElementById(tabName).classList.add('active');
+            const btns = document.querySelectorAll('.tab-button');
+            if (tabName === 'manual') btns[0].classList.add('active');
+            else btns[1].classList.add('active');
+            document.getElementById('result').classList.remove('show');
+            document.getElementById('uploadResult').classList.remove('show');
+        }
+
+        // 手动输入表单提交
+        document.getElementById('complianceForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const data = {
+                company_name: document.getElementById('companyName').value,
+                industry: document.getElementById('industry').value,
+                revenue: parseFloat(document.getElementById('revenue').value),
+                cost: parseFloat(document.getElementById('cost').value),
+                profit: parseFloat(document.getElementById('profit').value),
+                tax_payable: parseFloat(document.getElementById('taxPayable').value),
+                declared_tax: parseFloat(document.getElementById('declaredTax').value)
+            };
+
+            document.getElementById('loading').classList.add('show');
+            document.getElementById('result').classList.remove('show');
+
+            try {
+                const response = await fetch('/api/check-json', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                const result = await response.json();
+                if (response.ok) {
+                    displayResult(result, 'result');
+                } else {
+                    showError(result.error || '检查失败', 'result');
+                }
+            } catch (error) {
+                showError('服务器连接失败：' + error.message, 'result');
+            } finally {
+                document.getElementById('loading').classList.remove('show');
+            }
+        });
+
+        // 文件上传拖拽和选择
+        const fileUploadArea = document.getElementById('fileUploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const uploadText = document.getElementById('uploadText');
+
+        fileUploadArea.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        fileInput.addEventListener('change', () => {
+            if (fileInput.files.length > 0) {
+                const fileName = fileInput.files[0].name;
+                uploadText.innerHTML = '✅ 已选择文件：' + fileName;
+                fileUploadArea.style.borderColor = '#51cf66';
+            }
+        });
+
+        fileUploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            fileUploadArea.classList.add('dragover');
+        });
+
+        fileUploadArea.addEventListener('dragleave', () => {
+            fileUploadArea.classList.remove('dragover');
+        });
+
+        fileUploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            fileUploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                fileInput.files = files;
+                const fileName = files[0].name;
+                uploadText.innerHTML = '✅ 已选择文件：' + fileName;
+                fileUploadArea.style.borderColor = '#51cf66';
+            }
+        });
+
+        // 上传文件函数
+        async function uploadFile() {
+            const file = fileInput.files[0];
+            const companyName = document.getElementById('uploadCompanyName').value || '未知公司';
+
+            if (!file) {
+                showError('请选择文件', 'uploadResult');
+                return;
+            }
+
+            document.getElementById('uploadLoading').classList.add('show');
+            document.getElementById('uploadResult').classList.remove('show');
+
+            try {
+                const formData = new FormData();
+                formData.append('file', file);
+                formData.append('company_name', companyName);
+
+                const response = await fetch('/api/upload-file', {
+                    method: 'POST',
+                    body: formData
+                });
+                const result = await response.json();
+                if (response.ok && !result.error) {
+                    displayResult(result, 'uploadResult');
+                } else {
+                    showError(result.error || '文件处理失败', 'uploadResult');
+                }
+            } catch (error) {
+                showError('上传失败：' + error.message, 'uploadResult');
+            } finally {
+                document.getElementById('uploadLoading').classList.remove('show');
+            }
+        }
+
+        function autoCalcTax() {
+    var profit = parseFloat(document.getElementById('profit').value);
+    var taxInput = document.getElementById('taxPayable');
+    if (isNaN(profit) || profit === 0) {
+        taxInput.value = '';
+        taxInput.placeholder = '根据利润与税率自动计算';
+    } else {
+        var tax = profit * 0.25;
+        taxInput.value = tax.toFixed(2);
+        taxInput.placeholder = '';
+    }
+}
+
+        // ============================================================
+        // 核心函数：显示检查结果
+        // ============================================================
+        function displayResult(result, resultElementId) {
+            console.log('result 完整数据:', JSON.stringify(result, null, 2));
+            const riskColors = {
+                'HIGH': 'risk-high',
+                'MEDIUM': 'risk-medium',
+                'LOW': 'risk-low'
+            };
+            const riskText = {
+                'HIGH': '⚠️ 高风险',
+                'MEDIUM': '⚡ 中风险',
+                'LOW': '✓ 低风险'
+            };
+
+            // 获取行业名称（优先从 extracted_data 取）
+            const industryName = result.extracted_data?.industry || result.industry || '';
+
+            let html = `
+                <div class="risk-badge ${riskColors[result.risk_level]}">${riskText[result.risk_level]}</div>
+                <div class="score">合规评分: ${result.score}/100</div>
+                <div class="tax-info">
+                    <div class="tax-info-row"><span>应纳税：</span><strong>${result.tax_payable ?? 'N/A'}万元</strong></div>
+                    <div class="tax-info-row"><span>申报税：</span><strong>${result.declared_tax ?? 'N/A'}万元</strong></div>
+                </div>
+                <div class="issues">
+                    <h4>🔍 发现的问题</h4>
+                    <ul>${result.issues.map(issue => `<li>${issue}</li>`).join('')}</ul>
+                </div>
+                <div class="suggestions">
+                    <h4>💡 专业建议</h4>
+                    <ul>${result.suggestions.map(s => `<li>${s}</li>`).join('')}</ul>
+                </div>
+                <div style="display:flex; gap:12px; margin-top:15px; justify-content:center;">
+                    <button class="chat-btn" style="flex:1; max-width:200px; background:none; color:#C8102E; border:2px solid #C8102E; padding:10px 0; border-radius:20px; cursor:pointer; font-size:14px; font-weight:600;">
+                    💬 更多问题 →
+                    </button>
+                    <button class="report-btn" style="flex:1; max-width:200px; background:#C8102E; color:white; border:2px solid #C8102E; padding:10px 0; border-radius:20px; cursor:pointer; font-size:14px; font-weight:600;">
+                    📄 导出报告
+                    </button>
+                    </div>
+            `;
+
+            if (result.extracted_data) {
+                html += `
+                    <div class="extracted-data">
+                        <h4>✓ 自动提取的数据</h4>
+                        <div class="tax-info">
+                            <div class="tax-info-row"><span>行业：</span><strong>${result.extracted_data.industry}</strong></div>
+                            <div class="tax-info-row"><span>收入：</span><strong>${result.extracted_data.revenue}万元</strong></div>
+                            <div class="tax-info-row"><span>成本：</span><strong>${result.extracted_data.cost}万元</strong></div>
+                            <div class="tax-info-row"><span>利润：</span><strong>${result.extracted_data.profit}万元</strong></div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            document.getElementById(resultElementId).innerHTML = html;
+            // 绑定“更多问题”按钮事件
+const chatBtn = document.getElementById(resultElementId).querySelector('.chat-btn');
+if (chatBtn) {
+    chatBtn.addEventListener('click', function() {
+        const context = {
+            company_name: result.company_name,
+            industry: result.industry || result.extracted_data?.industry || '',
+            revenue: result.revenue || result.extracted_data?.revenue || 0,
+            cost: result.cost || result.extracted_data?.cost || 0,
+            profit: result.profit || result.extracted_data?.profit || 0
+        };
+        openChat(context);
+    });
+}
+
+// 绑定“导出报告”按钮事件
+const reportBtn = document.getElementById(resultElementId).querySelector('.report-btn');
+if (reportBtn) {
+    reportBtn.addEventListener('click', function() {
+        exportReport(
+            result.company_name,
+            result.industry || result.extracted_data?.industry || '',
+            result.revenue || result.extracted_data?.revenue || 0,
+            result.cost || result.extracted_data?.cost || 0,
+            result.profit || result.extracted_data?.profit || 0,
+            result.tax_payable || 0,
+            result.declared_tax || 0,
+            result.risk_level,
+            result.score,
+            result.issues.join('||'),
+            result.suggestions.join('||')
+        );
+    });
+}
+            document.getElementById(resultElementId).className = 'result show success';
+        }
+
+        function showError(message, resultElementId) {
+            document.getElementById(resultElementId).innerHTML = `<p>${message}</p>`;
+            document.getElementById(resultElementId).className = 'result show error';
+        }
+
+        // ============================================================
+        // AI对话功能
+        // ============================================================
+        let currentChatContext = {};
+
+        function openChat(context) {
+            console.log('openChat 收到的 context:', JSON.stringify(context, null, 2));
+            currentChatContext = context;
+            var modal = document.getElementById('chatModal');
+            modal.style.display = 'flex';
+            var industryDisplay = context.industry ? '（' + context.industry + '）' : '';
+            document.getElementById('chatContextInfo').innerHTML = '当前企业：' + context.company_name + industryDisplay + ' · 收入' + context.revenue + '万 · 成本' + context.cost + '万 · 利润' + context.profit + '万';
+            document.getElementById('chatMessages').innerHTML = '<p style="color:#999; text-align:center; margin:10px 0;">输入你的问题，AI将结合企业数据为你解答</p>';
+            document.getElementById('chatInput').value = '';
+            
+            setTimeout(function() {
+                var input = document.getElementById('chatInput');
+                if (input) {
+                    input.focus();
+                }
+            }, 200);
+        }
+
+        function closeChat() {
+            document.getElementById('chatModal').style.display = 'none';
+        }
+
+        async function sendChat() {
+            const input = document.getElementById('chatInput');
+            const question = input.value.trim();
+            if (!question) return;
+
+            const messagesDiv = document.getElementById('chatMessages');
+            const loadingDiv = document.getElementById('chatLoading');
+
+            messagesDiv.innerHTML += `<div style="text-align:right; margin:6px 0;"><span style="background:#C8102E; color:white; padding:6px 14px; border-radius:12px; display:inline-block; max-width:80%; font-size:14px;">${question}</span></div>`;
+            input.value = '';
+            loadingDiv.style.display = 'block';
+
+            try {
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        context: currentChatContext,
+                        question: question
+                    })
+                });
+                const data = await response.json();
+                loadingDiv.style.display = 'none';
+                if (data.answer) {
+                    messagesDiv.innerHTML += `<div style="text-align:left; margin:6px 0;"><span style="background:#f0f0f0; color:#333; padding:6px 14px; border-radius:12px; display:inline-block; max-width:80%; font-size:14px;">${data.answer}</span></div>`;
+                } else {
+                    messagesDiv.innerHTML += `<div style="text-align:left; margin:6px 0; color:#C8102E; font-size:14px;">❌ ${data.error || '请求失败，请稍后重试'}</div>`;
+                }
+                messagesDiv.scrollTop = messagesDiv.scrollHeight;
+            } catch (error) {
+                loadingDiv.style.display = 'none';
+                messagesDiv.innerHTML += `<div style="text-align:left; margin:6px 0; color:#C8102E; font-size:14px;">❌ 网络错误，请稍后重试</div>`;
+            }
+        }
+
+        // 回车发送
+        document.addEventListener('DOMContentLoaded', function() {
+            const chatInput = document.getElementById('chatInput');
+            if (chatInput) {
+                chatInput.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter') sendChat();
+                });
+            }
+            autoCalcTax();
+        });
+
+        // ============================================================
+        // 导出报告功能
+        // ============================================================
+        function exportReport(company_name, industry, revenue, cost, profit, tax_payable, declared_tax, risk_level, score, issuesStr, suggestionsStr) {
+            // 解析传入的数组字符串
+            var issues = issuesStr.split('||');
+            var suggestions = suggestionsStr.split('||');
+
+            // 风险等级图标
+            var riskIcon = '';
+            var riskText = '';
+            if (risk_level === 'LOW') { riskIcon = '🟢'; riskText = '低风险'; }
+            else if (risk_level === 'MEDIUM') { riskIcon = '🟡'; riskText = '中风险'; }
+            else { riskIcon = '🔴'; riskText = '高风险'; }
+
+            // 构建报告内容（隐藏的打印区域）
+            var reportHTML = `
+            <div id="printArea" style="display:none;">
+                <div style="max-width:800px; margin:0 auto; padding:40px 50px; font-family:'Times New Roman',serif; color:#222;">
+                    <h1 style="font-size:28px; text-align:center; color:#C8102E; margin-bottom:5px; font-weight:700;">${company_name}财税合规检查报告</h1>
+                    <p style="text-align:center; color:#999; font-size:13px; margin-top:0; margin-bottom:30px; border-bottom:2px solid #eee; padding-bottom:20px;">本报告由AI自动生成，仅供参考，不构成正式税务建议或法律意见。</p>
+
+                    <table style="width:100%; border-collapse:collapse; margin-bottom:25px; font-size:14px;">
+                        <tr><td style="padding:6px 8px; font-weight:600; width:120px;">企业名称</td><td style="padding:6px 8px;">${company_name}</td></tr>
+                        <tr><td style="padding:6px 8px; font-weight:600;">所属行业</td><td style="padding:6px 8px;">${industry}</td></tr>
+                        <tr><td style="padding:6px 8px; font-weight:600;">营业收入</td><td style="padding:6px 8px;">${revenue.toFixed(2)} 万元</td></tr>
+                        <tr><td style="padding:6px 8px; font-weight:600;">营业成本</td><td style="padding:6px 8px;">${cost.toFixed(2)} 万元</td></tr>
+                        <tr><td style="padding:6px 8px; font-weight:600;">利润</td><td style="padding:6px 8px;">${profit.toFixed(2)} 万元</td></tr>
+                        <tr><td style="padding:6px 8px; font-weight:600;">应纳税额</td><td style="padding:6px 8px;">${tax_payable.toFixed(2)} 万元</td></tr>
+                        <tr><td style="padding:6px 8px; font-weight:600;">申报税额</td><td style="padding:6px 8px;">${declared_tax.toFixed(2)} 万元</td></tr>
+                        <tr><td style="padding:6px 8px; font-weight:600;">风险等级</td><td style="padding:6px 8px;">${riskIcon} ${riskText}</td></tr>
+                        <tr><td style="padding:6px 8px; font-weight:600;">合规评分</td><td style="padding:6px 8px;">${score}/100</td></tr>
+                    </table>
+
+                    <h2 style="font-size:18px; color:#C8102E; margin-top:25px; margin-bottom:10px; border-bottom:1px solid #eee; padding-bottom:8px;">🔍 发现的问题</h2>
+                    <ul style="font-size:14px; line-height:1.8; padding-left:22px; color:#444;">
+                        ${issues.map(function(i) { return '<li>' + i + '</li>'; }).join('')}
+                    </ul>
+
+                    <h2 style="font-size:18px; color:#C8102E; margin-top:25px; margin-bottom:10px; border-bottom:1px solid #eee; padding-bottom:8px;">💡 专业建议</h2>
+                    <ul style="font-size:14px; line-height:1.8; padding-left:22px; color:#444;">
+                        ${suggestions.map(function(s) { return '<li>' + s + '</li>'; }).join('')}
+                    </ul>
+
+                    <div style="margin-top:40px; padding-top:20px; border-top:2px solid #eee; font-size:12px; color:#aaa; text-align:center;">
+                        报告生成时间：${new Date().toLocaleString('zh-CN')}<br>
+                        © 2026 企业财报智能合规检查系统 · 仅供学习研究使用
+                    </div>
+                </div>
+            </div>
+            `;
+
+            var tempDiv = document.createElement('div');
+            tempDiv.innerHTML = reportHTML;
+            document.body.appendChild(tempDiv);
+
+            window.print();
+
+            setTimeout(function() {
+                var printArea = document.getElementById('printArea');
+                if (printArea) printArea.remove();
+            }, 1000);
+        }
+    </script>
+
+   <!-- AI对话模态框（完整版） -->
+<div id="chatModal" style="display:none; position:fixed; inset:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:9999; padding:20px; box-sizing:border-box;">
+    <div style="background:#FFFFFF; max-width:600px; width:100%; margin:0 auto; border-radius:16px; box-shadow:0 20px 60px rgba(0,0,0,0.3); overflow:hidden; position:relative; top:50%; transform:translateY(-50%); max-height:80vh; display:flex; flex-direction:column;">
+        
+        <!-- 头部 -->
+        <div style="background:#C8102E; color:white; padding:12px 20px; display:flex; justify-content:space-between; align-items:center; flex-shrink:0;">
+            <span style="font-size:18px; font-weight:600;">💬 更多问题</span>
+            <button onclick="closeChat()" style="background:none; border:2px solid rgba(255,255,255,0.6); color:white; width:32px; height:32px; border-radius:6px; font-size:18px; cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0; line-height:1;">✕</button>
+        </div>
+        
+        <!-- 上下文信息 -->
+        <div id="chatContextInfo" style="padding:10px 20px; background:#FFF8F5; font-size:13px; color:#555; border-bottom:1px solid #eee; flex-shrink:0;">
+            当前企业：未知
+        </div>
+        
+        <!-- 消息区域 -->
+        <div id="chatMessages" style="padding:16px 20px; min-height:120px; max-height:250px; overflow-y:auto; background:#FFFFFF; flex:1;">
+            <p style="color:#999; text-align:center; margin:10px 0;">输入你的问题，AI将结合企业数据为你解答</p>
+        </div>
+        
+        <!-- 底部输入区（彻底重构） -->
+        <div style="border-top:1px solid #eee; background:#FAFAFA; flex-shrink:0; padding:6px 16px; display:flex; align-items:center; gap:8px; min-height:52px;">
+            <input id="chatInput" type="text" placeholder="输入你的问题..." style="flex:1; padding:8px 12px; border:1.5px solid #ddd; border-radius:8px; font-size:14px; outline:none; background:white; height:36px; box-sizing:border-box;">
+            <button onclick="sendChat()" style="background:#C8102E; color:white; border:none; border-radius:8px; font-size:13px; cursor:pointer; font-weight:500; padding:0 14px; height:36px; display:flex; align-items:center; justify-content:center; box-sizing:border-box; white-space:nowrap;">发送</button>
+        </div>
+        
+        <div id="chatLoading" style="display:none; text-align:center; padding:6px; background:#FAFAFA; color:#999; font-size:13px; border-top:1px solid #eee; flex-shrink:0;">AI正在思考...</div>
+    </div>
+</div>
+</body>
+</html>
